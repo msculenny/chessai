@@ -1,36 +1,71 @@
-"""Step 4. Play a full game against the tutor. Outline only."""
+"""Play against the student at a chosen level, and review the game afterwards."""
+
+import math
+import random
+from dataclasses import dataclass
 
 import chess
+import chess.engine
 
-from .engine import Judgement
+from . import config
+from .engine import Engine, label_for
 
 
-class Game:
-    """One game between a student and Stockfish at reduced strength."""
+@dataclass
+class Level:
+    """`spread` picks among the top moves at random. `elo` uses Stockfish's own limit.
 
-    def __init__(self, student: chess.Color = chess.WHITE, elo: int = 1400):
-        self.board = chess.Board()
-        self.student = student
-        self.elo = elo
+    Stockfish's limit starts at 1320, so the two easiest levels need the other way.
+    """
 
-    def student_move(self, text: str) -> Judgement:
-        """Judge the move, then play it.
+    spread: int | None = None  # centipawns: higher means wilder
+    elo: int | None = None
 
-        TODO: parse_move, then Engine.judge BEFORE pushing the move.
-        TODO: speak up only for a mistake or a blunder, and offer a take-back.
-        """
-        raise NotImplementedError
 
-    def tutor_move(self) -> chess.Move:
-        """Reply at the chosen strength.
+LEVELS = {
+    "Beginner": Level(spread=200),
+    "Casual": Level(spread=70),
+    "Club": Level(elo=1500),
+    "Strong": Level(elo=2000),
+    "Expert": Level(elo=2600),
+    "Full strength": Level(),
+}
 
-        TODO: use a second Stockfish process with UCI_LimitStrength and UCI_Elo.
-        Never weaken the one that judges, or the advice gets weaker too.
-        TODO: Stockfish's UCI_Elo has a floor (1320 in version 16). For a
-        weaker opponent, pick at random among its top moves.
-        """
-        raise NotImplementedError
 
-    def review(self) -> list[Judgement]:
-        """TODO: after the game, return the three costliest moves to study."""
-        raise NotImplementedError
+def choose_move(board: chess.Board, level: str) -> chess.Move:
+    """The tutor's move. It uses its own Stockfish, so the one that judges stays strong."""
+    settings = LEVELS[level]
+    with chess.engine.SimpleEngine.popen_uci(config.stockfish_path()) as engine:
+        if settings.spread:
+            infos = engine.analyse(board, chess.engine.Limit(depth=8), multipv=8)
+            scores = [info["score"].pov(board.turn).score(mate_score=10_000) for info in infos]
+            weights = [math.exp((score - scores[0]) / settings.spread) for score in scores]
+            return random.choices([info["pv"][0] for info in infos], weights)[0]
+        if settings.elo:
+            engine.configure({"UCI_LimitStrength": True, "UCI_Elo": settings.elo})
+        return engine.play(board, chess.engine.Limit(time=0.5)).move
+
+
+@dataclass
+class Moment:
+    ply: int  # index of the move in the game
+    san: str
+    label: str
+    drop: float  # winning chance given away
+
+
+def review(
+    engine: Engine, start: chess.Board, moves: list[chess.Move], student: chess.Color, count: int = 3
+) -> list[Moment]:
+    """The student's costliest moves, worst first."""
+    board, moments = start.copy(), []
+    before = engine.win_chance(board, 0.1)
+    for ply, move in enumerate(moves):
+        san, mover = board.san(move), board.turn
+        board.push(move)
+        after = engine.win_chance(board, 0.1)
+        drop = before - after if student else after - before
+        if mover == student and drop >= 0.05:
+            moments.append(Moment(ply, san, label_for(drop), drop))
+        before = after
+    return sorted(moments, key=lambda moment: -moment.drop)[:count]

@@ -2,26 +2,31 @@
 
 ```mermaid
 flowchart LR
-    P[Position + your move] --> E[engine.py<br>Stockfish: best lines]
-    E --> F[facts.py<br>Python: verified reasons]
+    P[Position + your move] --> E[engine.py<br>Stockfish: lines, threats]
+    E --> F[facts.py<br>Python: checked reasons]
+    F --> B[Board<br>shown at once]
     F --> T[tutor.py<br>Ollama: plain words]
-    T --> C{Invented<br>a move?}
-    C -- no --> S[Lesson]
-    C -- "yes, twice" --> R[Show the plain facts]
+    T --> C{Says only<br>what's in the facts?}
+    C -- yes --> B
+    C -- no --> R[Ask again, then<br>drop those sentences]
+    R --> B
 ```
 
-**The one rule:** the language model never sees the raw position and never picks a move. Small models are bad at chess and sound sure of themselves.
+**The one rule:** the language model never sees the board and never picks a move. Small models are bad at chess and sound sure of themselves.
 
 | File | Job |
 |---|---|
-| `engine.py` | Best lines, and a label for your move |
-| `facts.py` | Forks, pins, captures, mates, material won |
-| `tutor.py` | Prompt, and the check for invented moves |
-| `server.py` | JSON for the board: one frame per move |
-| `game.py` | Full games (outline) |
+| `engine.py` | Best lines, a label for your move, threats |
+| `facts.py` | Forks, pins, skewers, threats, king safety, pawns... |
+| `tutor.py` | Notes for the model, and the check on what it writes |
+| `game.py` | The tutor's own moves by level, and the game review |
+| `server.py` | JSON for the page. Keeps no state |
+| `static/app.js` | The board |
 
-**Move labels** use lost winning chances, not pawns. Dropping a pawn matters when equal, not when a queen up.
+**Threats:** give the other side a free move and see what Stockfish does with it.
 
-**Known gap:** the check catches invented *moves*, not invented *ideas* ("this controls the center"). Better facts are the fix.
+**Labels** use lost winning chances, not pawns. A pawn matters when equal, not when a queen up.
 
-**License:** python-chess is GPL-3.0. If you share the app, it needs a compatible license.
+**Known gap:** the check catches moves, squares, pieces and ideas that aren't in the facts. It can't catch the right words put together wrongly ("Black takes" when White does). The checked facts are one click below each explanation.
+
+**Licenses:** python-chess is GPL-3.0, so an app you share needs a compatible license. The board is MIT, and its pieces are CC BY-SA 3.0.

@@ -1,27 +1,24 @@
 # What to build
 
 - [x] **1. Engine:** position in, best lines out
-- [x] **2. Explanation:** first version works
-- [ ] **2b. More facts** ← *start here; this decides how good the tutor is*
-- [ ] **3. Board:** play back lines with arrows
-- [ ] **4. Full games**
+- [x] **2. Explanations:** checked facts, then plain words
+- [x] **3. Board:** play, set up positions, watch lines
+- [x] **4. Full games:** six levels, take-backs, review
+- [ ] **5. Better reasons** ← *start here; this decides how good the tutor is*
 
-## 2b. More facts
+## 5. Better reasons
 
-Each is one small function in `facts.py`, added to `DETECTORS`, with one test.
+Each one is a small function in `facts.py`, plus a line in `LESSONS` and a test.
 
-1. **Threats:** what would the opponent do if you passed? (`board.push(chess.Move.null())`, then ask Stockfish.) Explains quiet and defensive moves.
-2. Discovered attacks
-3. Skewers, and pins to the queen
-4. King safety: open files, missing pawns
-5. Pawns: passed, doubled, isolated
+1. Outposts: a knight that no pawn can chase away
+2. Trapped pieces
+3. Removing the defender
+4. Trading when ahead
+5. Rook behind a passed pawn
 
-Find gaps by running your own games with `--facts`. A best move with no facts is a missing detector.
+**Find gaps:** play your own games. "No checked reason for it yet" means that a detector is missing.
 
-## 3. Board
+## Later
 
-Steps are in `static/index.html`. `/api/explain` already returns every frame, note and arrow.
-
-## 4. Full games
-
-Outline is in `game.py`. Use two Stockfish processes: a weak one to play, a strong one to judge.
+- Load a game from a PGN file
+- Remember which mistakes you repeat, and drill them

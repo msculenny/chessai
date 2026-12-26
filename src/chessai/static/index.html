@@ -1,13 +1,109 @@
 <!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>chessai</title>
-<h1>chessai</h1>
-<p>The API works: try <a href="/docs">/docs</a>. The board goes here.</p>
-<!--
-TODO step 3
-1. Show a board (cm-chessboard is MIT-licensed and draws arrows).
-2. Drag a piece, then POST {fen, move} to /api/explain.
-3. Show `text`. Make each line in `lines` clickable.
-4. On click, step through its `frames`: set `fen`, draw `arrows`, show `notes`.
-5. "Back to game" restores `start`.
--->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="vendor/cm-chessboard/assets/chessboard.css">
+<link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
+<link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/markers/markers.css">
+<link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/promotion-dialog/promotion-dialog.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>chessai</h1>
+  <nav>
+    <button id="new-game">New game</button>
+    <button id="set-up">Set up a position</button>
+    <button id="review">Review my game</button>
+  </nav>
+</header>
+
+<main>
+  <section class="board-side">
+    <div class="board-row">
+      <div id="chance" role="img" aria-label="Winning chances"><div></div></div>
+      <div id="board"></div>
+    </div>
+
+    <div id="player" hidden>
+      <div class="controls">
+        <button data-step="first" aria-label="First move">⏮</button>
+        <button data-step="back" aria-label="Previous move">◀</button>
+        <button data-step="play" class="primary" aria-label="Play or pause">▶ Play</button>
+        <button data-step="next" aria-label="Next move">▶</button>
+        <span id="counter"></span>
+        <button id="leave-line">Back to the game</button>
+      </div>
+      <div id="caption" aria-live="polite"></div>
+    </div>
+
+    <ol id="history" aria-label="Moves. Click one to have it explained."></ol>
+  </section>
+
+  <section class="tutor" aria-label="Tutor">
+    <p id="status" aria-live="polite"></p>
+    <form id="editor" hidden>
+      <p>Pick a piece, then click squares to place it.</p>
+      <div id="palette" role="radiogroup" aria-label="Piece to place"></div>
+      <div class="controls">
+        <button type="button" id="editor-start">Starting position</button>
+        <button type="button" id="editor-clear">Empty board</button>
+        <label>To move
+          <select id="editor-turn"><option value="w">White</option><option value="b">Black</option></select>
+        </label>
+      </div>
+      <label class="wide">Or paste a FEN <input id="editor-fen" spellcheck="false" autocomplete="off"></label>
+      <div class="controls">
+        <button class="primary">Explain this position</button>
+        <button type="button" id="editor-cancel">Cancel</button>
+      </div>
+    </form>
+
+    <div class="controls" id="actions">
+      <button id="hint" class="primary">What should I play?</button>
+      <button id="undo">Take back</button>
+      <label><input type="checkbox" id="coach"> Check my moves</label>
+    </div>
+    <div id="error" role="alert" hidden></div>
+    <article id="lesson" hidden>
+      <h2 id="lesson-title"></h2>
+      <div id="decision" class="controls" hidden>
+        <button id="retry" class="primary">Try another move</button>
+        <button id="carry-on">Play on</button>
+      </div>
+      <div id="lesson-text" aria-live="polite"></div>
+      <p id="lesson-source"></p>
+      <h3>See it on the board</h3>
+      <div id="lines"></div>
+    </article>
+    <article id="moments" hidden>
+      <h2>Moves to study</h2>
+      <div id="moment-list"></div>
+    </article>
+  </section>
+</main>
+
+<dialog id="new-game-dialog">
+  <form method="dialog">
+    <h2>New game</h2>
+    <label>You play
+      <select id="new-student">
+        <option value="white">White</option>
+        <option value="black">Black</option>
+        <option value="both">Both sides (explore)</option>
+      </select>
+    </label>
+    <label>Tutor plays like <select id="new-level"></select></label>
+    <label class="check"><input type="checkbox" id="new-here"> Start from the position on the board</label>
+    <div class="controls">
+      <button class="primary" value="start">Start</button>
+      <button value="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
