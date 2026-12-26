@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "chessai"
+version = "0.1.0"
+description = "A local chess tutor: Stockfish finds the move, Ollama explains it."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["chess>=1.11", "ollama>=0.6"]
+
+[project.optional-dependencies]
+web = ["fastapi>=0.115", "uvicorn>=0.30"]
+dev = ["pytest>=8", "httpx2"]
+
+[project.scripts]
+chessai = "chessai.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chessai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
